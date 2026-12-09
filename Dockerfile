@@ -103,7 +103,15 @@ RUN pnpm install --frozen-lockfile --ignore-scripts
 RUN NEXT_PUBLIC_CAPTCHA_KEY=$NEXT_PUBLIC_CAPTCHA_KEY pnpm build
 
 # Sentry CLI rewrites and injects debug IDs to source files and maps.
+# "pnpm build" above already ran this injection; this is a harmless no-op
+# then, but keeps this stage self-sufficient if the build script changes.
 RUN pnpm exec sentry-cli sourcemaps inject ${SENTRY_SOURCEMAPS_PATH:-/app/.next/static /app/.next/server}
+
+# Keep the diagnostic source maps private: move them out of the published
+# static assets and drop the map references of the published scripts and
+# styles. The Debug IDs stay in the published scripts, so they still pair
+# with the private maps. Already done by "pnpm build"; a no-op here.
+RUN node scripts/hide-published-sourcemaps.js /app/.next/static
 
 # ==========================================
 FROM staticbuilder AS production
